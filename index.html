@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#d4849a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>Petal Notes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fff9f5;color:#3d2c2c}
+
+/* ── Layout ───────────────────────────────────────────────── */
+#app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;position:relative;overflow:hidden}
+#main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:80px}
+.screen{display:none;padding:16px}
+.screen.active{display:block}
+
+/* ── Bottom nav ──────────────────────────────────────────── */
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#fffbf8;border-top:1.5px solid #f0d8e4;z-index:100}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 14px;gap:4px;background:none;border:none;cursor:pointer;color:#9e7a88;font-size:11px;font-weight:500;transition:color .2s}
+.nav-btn.active{color:#d4849a}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Header ──────────────────────────────────────────────── */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-top:8px}
+.page-title{font-size:26px;font-weight:700;color:#3d2c2c}
+.page-sub{font-size:13px;color:#9e7a88;margin-top:2px}
+
+/* ── Search bar ──────────────────────────────────────────── */
+.search-bar{display:flex;align-items:center;gap:10px;background:#f7eff5;border:1.5px solid #f0d8e4;border-radius:14px;padding:10px 14px;margin-bottom:16px}
+.search-bar svg{width:16px;height:16px;stroke:#9e7a88;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.search-bar input{flex:1;border:none;background:none;outline:none;font-size:14px;color:#3d2c2c}
+.search-bar input::placeholder{color:#c4a0ae}
+#clear-search{background:none;border:none;cursor:pointer;display:none}
+#clear-search svg{width:16px;height:16px;stroke:#9e7a88;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── FAB ─────────────────────────────────────────────────── */
+.fab{width:46px;height:46px;border-radius:50%;background:#d4849a;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #d4849a55;flex-shrink:0}
+.fab svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Section label ───────────────────────────────────────── */
+.section-label{font-size:13px;font-weight:600;color:#9e7a88;margin-bottom:8px;margin-top:4px}
+
+/* ── Note card ───────────────────────────────────────────── */
+.note-card{border-radius:20px;border:1.5px solid;margin-bottom:12px;overflow:hidden;cursor:pointer;transition:transform .15s;box-shadow:0 2px 8px #d4849a18}
+.note-card:active{transform:scale(.97)}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+.card-header-left{display:flex;align-items:center;gap:8px;font-size:20px}
+.card-header-right{display:flex;align-items:center;gap:6px;font-size:12px}
+.card-pin{font-size:14px}
+.card-date{font-size:12px}
+.card-body{padding:10px 14px 14px}
+.card-title{font-size:16px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-preview{font-size:13px;line-height:1.55;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag-chip{border-radius:10px;padding:2px 8px;font-size:11px;font-weight:500}
+
+/* ── Empty state ─────────────────────────────────────────── */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 40px;text-align:center;gap:12px}
+.empty-state .flower{font-size:56px}
+.empty-state h3{font-size:20px;font-weight:600;color:#3d2c2c}
+.empty-state p{font-size:14px;color:#9e7a88}
+
+/* ── Calendar ────────────────────────────────────────────── */
+.cal-container{background:#fff5f8;border:1.5px solid #f5c8d8;border-radius:20px;padding:14px;margin-bottom:16px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-nav{background:#fce4ec;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cal-nav svg{width:18px;height:18px;stroke:#d4849a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cal-month{font-size:16px;font-weight:600;color:#4a1c2c;display:flex;align-items:center;gap:8px}
+.cal-days-row{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+.cal-day-label{text-align:center;font-size:12px;font-weight:500;padding-bottom:6px;color:#9e7a88}
+.cal-day-label:first-child,.cal-day-label:last-child{color:#e8587a}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-cell{min-height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;position:relative;padding:2px}
+.cal-cell.selected{background:#fce4ec}
+.cal-cell .date-num{font-size:13px;color:#4a1c2c}
+.cal-cell.today .date-num{color:#e8587a;font-weight:600}
+.cal-cell.selected .date-num{color:#e8587a;font-weight:700}
+.cal-cell .note-dot{font-size:9px;line-height:1}
+.today-marker{width:4px;height:4px;border-radius:50%;background:#e8587a;position:absolute;top:3px}
+
+/* ── Modal overlay ───────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(61,44,44,.35);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{width:100%;max-width:480px;border-radius:24px 24px 0 0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+/* ── Note editor modal ───────────────────────────────────── */
+.editor-header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 14px}
+.editor-title{font-size:18px;font-weight:600}
+.editor-actions{display:flex;gap:8px;align-items:center}
+.btn-icon{width:36px;height:36px;border-radius:18px;border:none;background:rgba(255,255,255,.7);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.btn-icon svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-save{border:none;border-radius:14px;padding:7px 16px;font-size:14px;font-weight:600;color:#fff;cursor:pointer}
+.btn-edit{border-radius:14px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+
+/* ── Theme picker ────────────────────────────────────────── */
+.theme-section{padding:0 0 8px}
+.theme-label{font-size:11px;font-weight:500;color:#9e7a88;padding:0 20px 8px;display:block;letter-spacing:.5px;text-transform:uppercase}
+.theme-scroll{display:flex;gap:8px;overflow-x:auto;padding:0 20px 4px;scrollbar-width:none}
+.theme-scroll::-webkit-scrollbar{display:none}
+.theme-chip{display:flex;align-items:center;gap:6px;border-radius:20px;border:1.5px solid;padding:7px 12px;cursor:pointer;white-space:nowrap;font-size:13px;font-weight:500;transition:box-shadow .2s;flex-shrink:0}
+.theme-chip.selected{box-shadow:0 2px 8px #d4849a33}
+
+/* ── Note area ───────────────────────────────────────────── */
+.note-area{margin:8px 20px 0;border-radius:20px;border:1.5px solid;background:rgba(255,255,255,.8);overflow:hidden}
+.note-title-input,.note-content-input{width:100%;border:none;background:none;outline:none;font-family:inherit;color:inherit}
+.note-title-input{font-size:20px;font-weight:600;padding:16px 16px 10px}
+.note-content-input{font-size:15px;line-height:1.6;padding:16px;min-height:220px;resize:none}
+.note-divider{height:1px;margin:0 16px}
+.note-title-display{font-size:22px;font-weight:700;padding:16px 16px 10px}
+.note-content-display{font-size:15px;line-height:1.6;padding:16px;white-space:pre-wrap}
+
+/* ── Tags input ──────────────────────────────────────────── */
+.tags-area{display:flex;align-items:center;gap:10px;margin:12px 20px 0;border-radius:14px;border:1.5px solid;padding:10px 14px}
+.tags-area svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.tags-area input{flex:1;border:none;background:none;outline:none;font-size:13px;font-family:inherit;color:inherit}
+.tags-display{display:flex;flex-wrap:wrap;gap:8px;margin:12px 20px 0}
+.meta-text{text-align:center;font-size:12px;margin:16px 20px;display:block}
+
+/* ── Delete confirm ──────────────────────────────────────── */
+.confirm-box{position:fixed;inset:0;background:rgba(61,44,44,.5);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.confirm-box.open{display:flex}
+.confirm-inner{background:#fffbf8;border-radius:20px;padding:24px;max-width:320px;width:100%;text-align:center}
+.confirm-inner h3{font-size:18px;font-weight:600;margin-bottom:8px;color:#3d2c2c}
+.confirm-inner p{font-size:14px;color:#9e7a88;margin-bottom:20px}
+.confirm-btns{display:flex;gap:12px}
+.confirm-btns button{flex:1;padding:12px;border-radius:14px;border:none;font-size:15px;font-weight:600;cursor:pointer}
+.btn-cancel-del{background:#f7eff5;color:#6b3a4e}
+.btn-confirm-del{background:#e87474;color:#fff}
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+#main::-webkit-scrollbar{width:0}
+.modal::-webkit-scrollbar{width:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ── MAIN CONTENT ── -->
+  <div id="main">
+
+    <!-- NOTES SCREEN -->
+    <div id="screen-notes" class="screen active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">My Notes</div>
+          <div class="page-sub" id="notes-count">0 petals saved 🌸</div>
+        </div>
+        <button class="fab" onclick="openNewNote()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" placeholder="Search your petals..." oninput="handleSearch(this.value)"/>
+        <button id="clear-search" onclick="clearSearch()">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="notes-list"></div>
+    </div>
+
+    <!-- CALENDAR SCREEN -->
+    <div id="screen-calendar" class="screen">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Garden Calendar 🌸</div>
+          <div class="page-sub" id="cal-sub">Loading...</div>
+        </div>
+      </div>
+      <div class="cal-container">
+        <div class="cal-header">
+          <button class="cal-nav" onclick="calPrev()">
+            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="cal-month" id="cal-month-label">🌸 <span></span> 🌸</div>
+          <button class="cal-nav" onclick="calNext()">
+            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="cal-days-row" id="cal-days"></div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div id="cal-notes"></div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- ── BOTTOM NAV ── -->
+  <div id="nav">
+    <button class="nav-btn active" id="nav-notes" onclick="switchTab('notes')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Notes
+    </button>
+    <button class="nav-btn" id="nav-calendar" onclick="switchTab('calendar')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Calendar
+    </button>
+  </div>
+</div>
+
+<!-- ── NOTE EDITOR MODAL ── -->
+<div class="modal-overlay" id="editor-overlay">
+  <div class="modal" id="editor-modal">
+    <div class="editor-header" id="editor-header">
+      <button class="btn-icon" onclick="closeEditor()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="editor-title" id="editor-heading">New Note</div>
+      <div class="editor-actions">
+        <button class="btn-icon" id="btn-pin" onclick="togglePin()" title="Pin" style="display:none">
+          <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </button>
+        <button class="btn-icon" id="btn-delete" onclick="confirmDelete()" title="Delete" style="display:none;color:#e87474">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </button>
+        <button class="btn-save" id="btn-save" onclick="saveNote()">Save</button>
+      </div>
+    </div>
+
+    <!-- Theme picker (shown in edit mode) -->
+    <div class="theme-section" id="theme-section">
+      <span class="theme-label">Choose a flower theme</span>
+      <div class="theme-scroll" id="theme-scroll"></div>
+    </div>
+
+    <!-- Note area -->
+    <div class="note-area" id="note-area">
+      <!-- edit mode -->
+      <input class="note-title-input" id="note-title-input" placeholder="Note title..." maxlength="80"/>
+      <!-- view mode -->
+      <div class="note-title-display" id="note-title-display" style="display:none"></div>
+
+      <div class="note-divider" id="note-divider"></div>
+
+      <!-- edit mode -->
+      <textarea class="note-content-input" id="note-content-input" placeholder="Write your thoughts here..."></textarea>
+      <!-- view mode -->
+      <div class="note-content-display" id="note-content-display" style="display:none"></div>
+    </div>
+
+    <!-- Tags -->
+    <div class="tags-area" id="tags-edit-area">
+      <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+      <input id="tags-input" placeholder="Tags: garden, recipe, ideas"/>
+    </div>
+    <div class="tags-display" id="tags-view-area" style="display:none"></div>
+
+    <span class="meta-text" id="note-meta" style="display:none;color:#9e7a88"></span>
+
+    <div style="height:24px"></div>
+  </div>
+</div>
+
+<!-- ── DELETE CONFIRM ── -->
+<div class="confirm-box" id="confirm-box">
+  <div class="confirm-inner">
+    <h3>Delete Note?</h3>
+    <p>This cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel-del" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm-del" onclick="doDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// THEMES
+// ══════════════════════════════════════════════════════════════
+const THEMES = {
+  cherry:    { id:'cherry',    name:'Cherry Blossom', icon:'🌸', bg:'#fff5f8', headerBg:'#fce8ef', accent:'#d4849a', text:'#4a1c2c', muted:'#a07080', border:'#f5c8d8', tag:'#f48fb1' },
+  rose:      { id:'rose',      name:'Rose',           icon:'🌹', bg:'#fff0f3', headerBg:'#fce4ec', accent:'#e8587a', text:'#4a1c2a', muted:'#b07080', border:'#f5c6d2', tag:'#f8bbd0' },
+  lavender:  { id:'lavender',  name:'Lavender',       icon:'💜', bg:'#f5f0ff', headerBg:'#ede7f6', accent:'#7c5cbf', text:'#2d1f4a', muted:'#8e7aab', border:'#d1c4e9', tag:'#ce93d8' },
+  daisy:     { id:'daisy',     name:'Daisy',          icon:'🌼', bg:'#fffde7', headerBg:'#fff9c4', accent:'#d4a017', text:'#3e2a00', muted:'#a08040', border:'#f9e08a', tag:'#fff176' },
+  sunflower: { id:'sunflower', name:'Sunflower',      icon:'🌻', bg:'#fffbf0', headerBg:'#fff3e0', accent:'#e8952a', text:'#3e2200', muted:'#a07040', border:'#ffe0b2', tag:'#ffcc80' },
+  lily:      { id:'lily',      name:'Lily',           icon:'🌷', bg:'#f0fff4', headerBg:'#e8f5e9', accent:'#4caf50', text:'#1a3a1a', muted:'#60a060', border:'#c8e6c9', tag:'#a5d6a7' },
+  peony:     { id:'peony',     name:'Peony',          icon:'🌺', bg:'#fff8f5', headerBg:'#fbe9e7', accent:'#d4604a', text:'#4a1a0a', muted:'#a06050', border:'#ffccbc', tag:'#ffab91' },
+  tulip:     { id:'tulip',     name:'Tulip',          icon:'🌷', bg:'#f8f0ff', headerBg:'#f3e5f5', accent:'#ab47bc', text:'#300050', muted:'#8060a0', border:'#e1bee7', tag:'#ce93d8' },
+};
+const THEME_LIST = Object.values(THEMES);
+const DAY_NAMES = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const NOTE_FLOWERS = ['🌸','🌼','🌹','💐','🌺','🌻','🌷'];
+
+// ══════════════════════════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════════════════════════
+const STORE_KEY = 'petal_notes_v1';
+function genId(){ return Date.now().toString()+Math.random().toString(36).substr(2,9); }
+
+function loadNotes(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY)||'null')||null; }
+  catch{ return null; }
+}
+function saveAll(){
+  localStorage.setItem(STORE_KEY, JSON.stringify(notes));
+}
+
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+let notes = loadNotes() || [
+  { id:genId(), title:'Morning Thoughts', content:'The garden is blooming beautifully today. I noticed new tulips by the fence, pale pink and perfect. Spring always brings such a sense of renewal...', theme:'tulip', createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), isPinned:true, tags:['morning','garden'] },
+  { id:genId(), title:'Recipe: Rose Lemonade', content:'1 cup fresh lemon juice, 1/2 cup rose water, 3 cups sparkling water, honey to taste. Garnish with rose petals and lemon slices. Serve over ice.', theme:'rose', createdAt:new Date(Date.now()-86400000).toISOString(), updatedAt:new Date(Date.now()-86400000).toISOString(), isPinned:false, tags:['recipe','drinks'] },
+  { id:genId(), title:'Weekend Plans', content:'Visit the botanical garden in the morning. Picnic lunch under the cherry blossom trees. Browse the farmers market for fresh flowers.', theme:'cherry', createdAt:new Date(Date.now()-172800000).toISOString(), updatedAt:new Date(Date.now()-172800000).toISOString(), isPinned:false, tags:['weekend','plans'] },
+  { id:genId(), title:'Gratitude', content:'Grateful for: the soft morning light through my curtains, jasmine tea, a good book, friends who bring flowers just because, and the sound of rain on leaves.', theme:'lily', createdAt:new Date(Date.now()-259200000).toISOString(), updatedAt:new Date(Date.now()-259200000).toISOString(), isPinned:true, tags:['gratitude','journal'] },
+];
+saveAll();
+
+let currentTab = 'notes';
+let searchQuery = '';
+let editingId = null;   // null = new note
+let isViewMode = false;
+let selectedTheme = 'cherry';
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let calSelectedDate = '';
+let pendingDeleteId = null;
+
+// ══════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════════
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  if(tab==='calendar') renderCalendar();
+}
+
+// ══════════════════════════════════════════════════════════════
+// NOTES LIST
+// ══════════════════════════════════════════════════════════════
+function renderNotes(){
+  const q = searchQuery.toLowerCase();
+  let filtered = notes;
+  if(q) filtered = notes.filter(n=>
+    n.title.toLowerCase().includes(q)||
+    n.content.toLowerCase().includes(q)||
+    n.tags.some(t=>t.toLowerCase().includes(q))
+  );
+
+  const pinned = filtered.filter(n=>n.isPinned);
+  const unpinned = filtered.filter(n=>!n.isPinned);
+
+  const fl = NOTE_FLOWERS[notes.length % NOTE_FLOWERS.length];
+  document.getElementById('notes-count').textContent = notes.length+' '+(notes.length===1?'petal':'petals')+' saved '+fl;
+
+  const list = document.getElementById('notes-list');
+  list.innerHTML = '';
+
+  if(filtered.length===0){
+    list.innerHTML = '<div class="empty-state"><div class="flower">🌱</div><h3>No notes yet</h3><p>Tap the + button to plant your first petal</p></div>';
+    return;
+  }
+
+  if(pinned.length>0 && !q){
+    const lbl = document.createElement('div');
+    lbl.className='section-label';
+    lbl.textContent='📌 Pinned';
+    list.appendChild(lbl);
+    pinned.forEach(n=>list.appendChild(makeCard(n)));
+
+    if(unpinned.length>0){
+      const lbl2 = document.createElement('div');
+      lbl2.className='section-label';
+      lbl2.textContent='All Notes';
+      list.appendChild(lbl2);
+      unpinned.forEach(n=>list.appendChild(makeCard(n)));
+    }
+  } else {
+    filtered.forEach(n=>list.appendChild(makeCard(n)));
+  }
+}
+
+function makeCard(n){
+  const t = THEMES[n.theme]||THEMES.cherry;
+  const d = new Date(n.updatedAt);
+  const dateStr = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const preview = n.content.slice(0,120).replace(/\n/g,' ');
+
+  const card = document.createElement('div');
+  card.className='note-card';
+  card.style.cssText='background:'+t.bg+';border-color:'+t.border;
+  card.onclick=()=>openNote(n.id);
+
+  let tagsHtml='';
+  if(n.tags.length>0){
+    tagsHtml='<div class="card-tags">'+n.tags.slice(0,3).map(tg=>`<span class="tag-chip" style="background:${t.tag}44;color:${t.accent}">#${tg}</span>`).join('')+'</div>';
+  }
+
+  card.innerHTML=`
+    <div class="card-header" style="background:${t.headerBg}">
+      <div class="card-header-left"><span>${t.icon}</span></div>
+      <div class="card-header-right">
+        ${n.isPinned?'<span class="card-pin" style="color:'+t.accent+'">🔖</span>':''}
+        <span class="card-date" style="color:${t.muted}">${dateStr}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title" style="color:${t.text}">${esc(n.title)}</div>
+      <div class="card-preview" style="color:${t.muted}">${esc(preview)}</div>
+      ${tagsHtml}
+    </div>`;
+  return card;
+}
+
+// ══════════════════════════════════════════════════════════════
+// SEARCH
+// ══════════════════════════════════════════════════════════════
+function handleSearch(v){
+  searchQuery=v;
+  document.getElementById('clear-search').style.display=v?'block':'none';
+  renderNotes();
+}
+function clearSearch(){
+  searchQuery='';
+  document.getElementById('search-input').value='';
+  document.getElementById('clear-search').style.display='none';
+  renderNotes();
+}
+
+// ══════════════════════════════════════════════════════════════
+// EDITOR MODAL
+// ══════════════════════════════════════════════════════════════
+function applyEditorTheme(){
+  const t = THEMES[selectedTheme]||THEMES.cherry;
+  const modal = document.getElementById('editor-modal');
+  modal.style.background=t.bg;
+  document.getElementById('editor-header').style.background=t.headerBg;
+  document.getElementById('note-area').style.borderColor=t.border;
+  document.getElementById('note-divider').style.background=t.border;
+  document.getElementById('tags-edit-area').style.cssText='border-color:'+t.border+';color:'+t.muted+';background:'+t.bg;
+  document.getElementById('tags-edit-area').querySelector('input').style.color=t.text;
+  document.getElementById('note-title-input').style.color=t.text;
+  document.getElementById('note-content-input').style.color=t.text;
+  document.getElementById('note-title-display').style.color=t.text;
+  document.getElementById('note-content-display').style.color=t.text;
+  document.getElementById('btn-save').style.background=t.accent;
+  document.getElementById('editor-heading').style.color=t.text;
+  // theme chips
+  document.querySelectorAll('.theme-chip').forEach(c=>{
+    const tid=c.dataset.theme;
+    const tt=THEMES[tid];
+    if(tid===selectedTheme){
+      c.style.cssText='background:'+tt.bg+';border-color:'+tt.accent+';color:'+tt.accent+';box-shadow:0 2px 8px '+tt.accent+'44';
+    } else {
+      c.style.cssText='background:'+tt.bg+';border-color:'+tt.border+';color:'+tt.muted;
+    }
+  });
+}
+
+function buildThemePicker(){
+  const scroll = document.getElementById('theme-scroll');
+  scroll.innerHTML='';
+  THEME_LIST.forEach(t=>{
+    const chip=document.createElement('div');
+    chip.className='theme-chip';
+    chip.dataset.theme=t.id;
+    chip.innerHTML=t.icon+' '+t.name;
+    chip.onclick=()=>{ selectedTheme=t.id; applyEditorTheme(); };
+    scroll.appendChild(chip);
+  });
+}
+
+function openNewNote(){
+  editingId=null;
+  isViewMode=false;
+  selectedTheme='cherry';
+  document.getElementById('editor-heading').textContent='New Note 🌸';
+  document.getElementById('note-title-input').value='';
+  document.getElementById('note-content-input').value='';
+  document.getElementById('tags-input').value='';
+  showEditMode();
+  document.getElementById('btn-delete').style.display='none';
+  document.getElementById('btn-pin').style.display='none';
+  document.getElementById('note-meta').style.display='none';
+  document.getElementById('editor-overlay').classList.add('open');
+  applyEditorTheme();
+  setTimeout(()=>document.getElementById('note-title-input').focus(),300);
+}
+
+function openNote(id){
+  const n=notes.find(x=>x.id===id);
+  if(!n) return;
+  editingId=id;
+  isViewMode=true;
+  selectedTheme=n.theme;
+
+  document.getElementById('editor-heading').textContent=THEMES[n.theme].icon+' '+n.title;
+  document.getElementById('note-title-input').value=n.title;
+  document.getElementById('note-content-input').value=n.content;
+  document.getElementById('tags-input').value=n.tags.join(', ');
+  document.getElementById('note-title-display').textContent=THEMES[n.theme].icon+' '+n.title;
+  document.getElementById('note-content-display').textContent=n.content||'No content yet. Tap Edit to add some.';
+
+  // tags display
+  const tv=document.getElementById('tags-view-area');
+  const t=THEMES[n.theme];
+  tv.innerHTML=n.tags.map(tg=>`<span class="tag-chip" style="background:${t.tag}55;border:1px solid ${t.border};color:${t.accent}">#${tg}</span>`).join('');
+
+  // meta
+  const m=document.getElementById('note-meta');
+  m.textContent='Updated '+new Date(n.updatedAt).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  m.style.display='block';
+  m.style.color=t.muted;
+
+  // pin button
+  const pb=document.getElementById('btn-pin');
+  pb.style.display='flex';
+  pb.style.color=n.isPinned?t.accent:'#9e7a88';
+
+  document.getElementById('btn-delete').style.display='flex';
+
+  // hide save, show edit button
+  document.getElementById('btn-save').style.display='none';
+
+  showViewMode();
+  document.getElementById('editor-overlay').classList.add('open');
+  applyEditorTheme();
+}
+
+function showEditMode(){
+  isViewMode=false;
+  document.getElementById('note-title-input').style.display='block';
+  document.getElementById('note-title-display').style.display='none';
+  document.getElementById('note-content-input').style.display='block';
+  document.getElementById('note-content-display').style.display='none';
+  document.getElementById('tags-edit-area').style.display='flex';
+  document.getElementById('tags-view-area').style.display='none';
+  document.getElementById('theme-section').style.display='block';
+  document.getElementById('btn-save').style.display='block';
+
+  // replace edit button if present
+  const existing=document.getElementById('btn-edit-toggle');
+  if(existing) existing.remove();
+}
+
+function showViewMode(){
+  isViewMode=true;
+  document.getElementById('note-title-input').style.display='none';
+  document.getElementById('note-title-display').style.display='block';
+  document.getElementById('note-content-input').style.display='none';
+  document.getElementById('note-content-display').style.display='block';
+  document.getElementById('tags-edit-area').style.display='none';
+  document.getElementById('tags-view-area').style.display='flex';
+  document.getElementById('theme-section').style.display='none';
+  document.getElementById('btn-save').style.display='none';
+
+  // add Edit button if not there
+  if(!document.getElementById('btn-edit-toggle')){
+    const t=THEMES[selectedTheme];
+    const eb=document.createElement('button');
+    eb.id='btn-edit-toggle';
+    eb.className='btn-edit';
+    eb.style.cssText='background:'+t.headerBg+';border:1.5px solid '+t.accent+';color:'+t.accent;
+    eb.textContent='Edit';
+    eb.onclick=()=>{ eb.remove(); showEditMode(); applyEditorTheme(); };
+    document.getElementById('editor-actions').appendChild(eb);
+  }
+}
+
+function closeEditor(){
+  document.getElementById('editor-overlay').classList.remove('open');
+  editingId=null;
+  const eb=document.getElementById('btn-edit-toggle');
+  if(eb) eb.remove();
+}
+
+function saveNote(){
+  const title=document.getElementById('note-title-input').value.trim();
+  if(!title){ alert('Please add a title for your note.'); return; }
+  const content=document.getElementById('note-content-input').value;
+  const tagsRaw=document.getElementById('tags-input').value;
+  const tags=tagsRaw.split(',').map(t=>t.trim().replace(/^#/,'')).filter(Boolean);
+
+  if(editingId){
+    const idx=notes.findIndex(n=>n.id===editingId);
+    if(idx>-1){
+      notes[idx]={...notes[idx],title,content,theme:selectedTheme,tags,updatedAt:new Date().toISOString()};
+    }
+  } else {
+    notes.unshift({ id:genId(), title, content, theme:selectedTheme, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), isPinned:false, tags });
+  }
+  saveAll();
+  renderNotes();
+  closeEditor();
+}
+
+function togglePin(){
+  if(!editingId) return;
+  const idx=notes.findIndex(n=>n.id===editingId);
+  if(idx>-1){
+    notes[idx].isPinned=!notes[idx].isPinned;
+    notes[idx].updatedAt=new Date().toISOString();
+    saveAll();
+    renderNotes();
+    const t=THEMES[notes[idx].theme];
+    document.getElementById('btn-pin').style.color=notes[idx].isPinned?t.accent:'#9e7a88';
+  }
+}
+
+function confirmDelete(){ document.getElementById('confirm-box').classList.add('open'); }
+function closeConfirm(){ document.getElementById('confirm-box').classList.remove('open'); }
+function doDelete(){
+  if(editingId){
+    notes=notes.filter(n=>n.id!==editingId);
+    saveAll(); renderNotes();
+  }
+  closeConfirm(); closeEditor();
+}
+
+// ══════════════════════════════════════════════════════════════
+// CALENDAR
+// ══════════════════════════════════════════════════════════════
+function toDateStr(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function todayStr(){ const n=new Date(); return toDateStr(n.getFullYear(),n.getMonth(),n.getDate()); }
+
+function getNoteDates(){
+  const s=new Set();
+  notes.forEach(n=>s.add(n.createdAt.slice(0,10)));
+  return s;
+}
+
+function renderCalendar(){
+  const noteDates=getNoteDates();
+  const today=todayStr();
+
+  // sub
+  document.getElementById('cal-sub').textContent=notes.length+' notes across '+noteDates.size+' days';
+
+  // month label
+  const span=document.getElementById('cal-month-label').querySelector('span');
+  span.textContent=MONTH_NAMES[calMonth]+' '+calYear;
+
+  // day labels
+  const daysRow=document.getElementById('cal-days');
+  daysRow.innerHTML=DAY_NAMES.map((d,i)=>`<div class="cal-day-label" style="${i===0||i===6?'color:#e8587a':''}">${d}</div>`).join('');
+
+  // grid
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const grid=document.getElementById('cal-grid');
+  grid.innerHTML='';
+
+  for(let i=0;i<firstDay;i++){
+    const empty=document.createElement('div');
+    empty.className='cal-cell';
+    grid.appendChild(empty);
+  }
+
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=toDateStr(calYear,calMonth,d);
+    const isToday=ds===today;
+    const isSel=ds===calSelectedDate;
+    const hasNote=noteDates.has(ds);
+    const flower=NOTE_FLOWERS[(d+calMonth)%NOTE_FLOWERS.length];
+
+    const cell=document.createElement('div');
+    cell.className='cal-cell'+(isToday?' today':'')+(isSel?' selected':'');
+    cell.onclick=()=>{ calSelectedDate=isSel?'':ds; renderCalendar(); };
+
+    if(isToday && !isSel){
+      const dot=document.createElement('div');
+      dot.className='today-marker';
+      cell.appendChild(dot);
+    }
+    const num=document.createElement('div');
+    num.className='date-num';
+    num.textContent=d;
+    cell.appendChild(num);
+    if(hasNote){
+      const f=document.createElement('div');
+      f.className='note-dot';
+      f.textContent=flower;
+      cell.appendChild(f);
+    }
+    grid.appendChild(cell);
+  }
+
+  // notes for selected date
+  renderCalNotes(noteDates);
+}
+
+function renderCalNotes(){
+  const cn=document.getElementById('cal-notes');
+  cn.innerHTML='';
+
+  let filtered;
+  if(calSelectedDate){
+    filtered=notes.filter(n=>n.createdAt.startsWith(calSelectedDate));
+    const lbl=document.createElement('div');
+    lbl.className='section-label';
+    lbl.textContent=filtered.length>0
+      ?'Notes from '+formatDateLabel(calSelectedDate)
+      :'No notes on '+formatDateLabel(calSelectedDate);
+    cn.appendChild(lbl);
+  } else {
+    filtered=notes.slice(0,10);
+    const lbl=document.createElement('div');
+    lbl.className='section-label';
+    lbl.textContent='All Notes';
+    cn.appendChild(lbl);
+  }
+  filtered.forEach(n=>cn.appendChild(makeCard(n)));
+}
+
+function formatDateLabel(ds){
+  const[y,m,d]=ds.split('-').map(Number);
+  return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+}
+
+function calPrev(){
+  if(calMonth===0){calYear--;calMonth=11;}else calMonth--;
+  renderCalendar();
+}
+function calNext(){
+  if(calMonth===11){calYear++;calMonth=0;}else calMonth++;
+  renderCalendar();
+}
+
+// ══════════════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════════════
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+buildThemePicker();
+renderNotes();
+</script>
+</body>
+</html>
